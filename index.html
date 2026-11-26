@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1f38">
+  <meta name="description" content="CargoShield AI — demonstracyjna koncepcja wtyczki do szybkiej oceny ryzyka kontrahentów w branży transportowej.">
+  <title>CargoShield AI — bezpieczeństwo transportu</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --navy: #0b1f38;
+      --navy-2: #153456;
+      --teal: #087f8c;
+      --teal-bright: #19a6a5;
+      --teal-pale: #e5f5f4;
+      --ink: #152436;
+      --muted: #526173;
+      --line: #d9e2e9;
+      --surface: #fff;
+      --canvas: #f4f7f9;
+      --danger: #b42335;
+      --warning: #945500;
+      --success: #13734d;
+      --radius: 18px;
+      --shadow: 0 14px 38px rgba(11,31,56,.10);
+      --content: 1160px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    button, input, select { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #43c5c0; outline-offset: 3px; }
+    .wrap { width: min(var(--content), calc(100% - 48px)); margin-inline: auto; }
+    .section { padding: 84px 0; }
+    .section-head { max-width: 760px; margin: 0 auto 42px; text-align: center; }
+    .eyebrow { display: inline-block; margin: 0 0 10px; color: var(--teal); font-size: .78rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+    h1,h2,h3,h4,p { margin-top: 0; }
+    h1,h2,h3,h4 { line-height: 1.2; text-wrap: balance; }
+    h1 { margin-bottom: 20px; font-size: clamp(2.25rem, 5vw, 4.15rem); letter-spacing: -.045em; }
+    h2 { margin-bottom: 14px; font-size: clamp(1.8rem, 3vw, 2.7rem); letter-spacing: -.035em; }
+    h3 { font-size: 1.2rem; }
+    p { text-wrap: pretty; }
+    .lede { color: var(--muted); font-size: 1.1rem; line-height: 1.75; }
+    .site-header { position: sticky; z-index: 20; top: 0; color: #fff; background: rgba(11,31,56,.97); border-bottom: 1px solid rgba(255,255,255,.12); }
+    .nav-row { min-height: 74px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; color: white; text-decoration: none; flex: 0 0 auto; }
+    .brand-mark { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 13px; color: white; background: var(--teal); font-weight: 900; letter-spacing: -.06em; }
+    .brand-name { display: block; font-size: 1.12rem; font-weight: 850; letter-spacing: -.035em; line-height: 1.1; }
+    .brand-name span { color: #46d0c8; }
+    .brand-sub { display: block; margin-top: 4px; color: #c1d0dc; font-size: .7rem; line-height: 1.2; }
+    .nav-links { display: flex; align-items: center; gap: clamp(14px, 2vw, 26px); }
+    .nav-links a { color: #e2eaf0; font-size: .88rem; font-weight: 650; text-decoration: none; }
+    .nav-links a:hover { color: #61ded5; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .menu-toggle { display: none; width: 46px; height: 46px; border: 1px solid rgba(255,255,255,.25); border-radius: 12px; color: white; background: transparent; font-size: 1.25rem; }
+    .btn { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 11px 18px; border: 1px solid transparent; border-radius: 12px; font-size: .95rem; font-weight: 750; line-height: 1.35; text-align: center; text-decoration: none; transition: background .18s ease, transform .18s ease, border-color .18s ease; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { color: white; background: var(--teal); }
+    .btn-primary:hover { background: #056b77; }
+    .btn-light { color: var(--navy); background: white; }
+    .btn-light:hover { background: #eaf5f5; }
+    .btn-outline { color: var(--navy); background: transparent; border-color: #aab8c5; }
+    .btn-outline:hover { border-color: var(--navy); background: #f3f7f8; }
+    .btn-dark { color: white; background: var(--navy-2); }
+    .btn-dark:hover { background: #1c456e; }
+    .btn-small { min-height: 42px; padding: 9px 13px; font-size: .86rem; }
+    .hero { position: relative; overflow: hidden; color: white; background: var(--navy); }
+    .hero::after { position: absolute; right: -140px; bottom: -280px; width: 600px; height: 600px; border: 1px solid rgba(25,166,165,.20); border-radius: 50%; box-shadow: 0 0 0 65px rgba(25,166,165,.035), 0 0 0 130px rgba(25,166,165,.025); content: ""; pointer-events: none; }
+    .hero-inner { position: relative; z-index: 1; display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: 54px; padding-block: 78px 86px; }
+    .hero-kicker { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 23px; padding: 8px 13px; border: 1px solid rgba(70,208,200,.35); border-radius: 99px; color: #b9f1eb; background: rgba(8,127,140,.18); font-size: .82rem; font-weight: 700; }
+    .live-dot { width: 9px; height: 9px; flex: 0 0 auto; border-radius: 50%; background: #46d0c8; }
+    .hero h1 { max-width: 720px; }
+    .hero h1 em { color: #49d0c7; font-style: normal; }
+    .hero .lede { max-width: 690px; margin-bottom: 26px; color: #d2dce5; font-size: 1.07rem; }
+    .hero .lede strong { color: white; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .hero-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 18px; max-width: 650px; margin-top: 32px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,.17); }
+    .stat strong { display: block; color: #55d6cc; font-size: clamp(1.35rem, 2.7vw, 2rem); line-height: 1.2; }
+    .stat:nth-child(2) strong { color: white; }
+    .stat:nth-child(3) strong { color: #f5c46a; }
+    .stat span { display: block; max-width: 170px; margin-top: 5px; color: #bdcbd7; font-size: .79rem; line-height: 1.45; }
+    .alert-card { overflow: hidden; border: 1px solid #dae3e9; border-radius: 19px; color: var(--ink); background: white; box-shadow: 0 24px 70px rgba(0,0,0,.22); }
+    .alert-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 18px; color: white; background: #142d4b; }
+    .alert-brand { display: flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 700; }
+    .traffic { display: flex; gap: 5px; }
+    .traffic i { width: 9px; height: 9px; border-radius: 50%; background: #f16767; }
+    .traffic i:nth-child(2) { background: #efbd50; }
+    .traffic i:nth-child(3) { background: #55c990; }
+    .alert-label { padding: 4px 9px; border: 1px solid #ed8490; border-radius: 30px; color: #ffd7dc; background: rgba(180,35,53,.2); font-size: .67rem; font-weight: 850; letter-spacing: .04em; }
+    .alert-content { padding: 22px; }
+    .company-meta { color: #647387; font-size: .76rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    .company-line { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin: 3px 0 16px; }
+    .company-line h3 { margin: 0 0 5px; color: var(--navy); font-size: 1.02rem; }
+    .company-line p { margin: 0; color: #627184; font-size: .76rem; overflow-wrap: anywhere; }
+    .score-mini { display: grid; width: 60px; height: 60px; flex: 0 0 auto; place-content: center; border: 2px solid #d44658; border-radius: 15px; color: var(--danger); background: #fff1f2; text-align: center; }
+    .score-mini strong { font-size: 1.35rem; line-height: 1; }
+    .score-mini span { font-size: .62rem; font-weight: 800; }
+    .alert-items { display: grid; gap: 9px; }
+    .alert-item { display: grid; grid-template-columns: 24px 1fr; gap: 9px; padding: 11px; border: 1px solid #f3c7cd; border-radius: 12px; background: #fff5f6; }
+    .alert-item:nth-child(2) { border-color: #f3dbab; background: #fffaf0; }
+    .alert-item:nth-child(3) { border-color: #f3c7cd; background: #fff5f6; }
+    .alert-item .symbol { font-size: 1rem; }
+    .alert-item strong { display: block; color: #76242e; font-size: .78rem; line-height: 1.35; }
+    .alert-item p { margin: 3px 0 0; color: #526173; font-size: .75rem; line-height: 1.5; }
+    .alert-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 15px; padding-top: 12px; border-top: 1px solid #e7edf1; color: #526173; font-size: .73rem; }
+    .alert-foot strong { color: var(--navy); }
+    .demo-section { background: #edf2f5; }
+    .demo-note { max-width: 840px; margin: -17px auto 24px; padding: 12px 15px; border: 1px solid #cfe4e4; border-radius: 12px; color: #215d61; background: #f3fbfa; font-size: .85rem; text-align: center; }
+    .demo-shell { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: white; box-shadow: var(--shadow); }
+    .browser-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 18px; color: #e0e8ee; background: #17283c; font-size: .78rem; }
+    .browser-url { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .browser-status { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; color: #a9e9dc; font-weight: 700; }
+    .demo-controls { padding: 23px; border-bottom: 1px solid var(--line); background: #f8fafb; }
+    .field-label { display: block; margin-bottom: 10px; color: #4a5b6c; font-size: .8rem; font-weight: 800; }
+    .scenario-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+    .scenario-btn { width: 100%; min-height: 124px; padding: 14px; border: 1px solid var(--line); border-radius: 13px; color: var(--ink); background: white; text-align: left; transition: border .15s ease, box-shadow .15s ease; }
+    .scenario-btn:hover { border-color: var(--teal); }
+    .scenario-btn[aria-pressed="true"] { border: 2px solid var(--navy-2); box-shadow: 0 3px 12px rgba(11,31,56,.08); }
+    .scenario-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; margin-bottom: 8px; }
+    .tag { display: inline-flex; padding: 3px 7px; border-radius: 6px; font-size: .68rem; font-weight: 800; }
+    .tag-danger { color: #922b3a; background: #fdecee; }
+    .tag-safe { color: #196d4b; background: #e8f7ef; }
+    .scenario-score { font-size: .78rem; font-weight: 850; }
+    .scenario-btn strong { display: block; margin-bottom: 4px; color: var(--navy); font-size: .9rem; line-height: 1.35; }
+    .scenario-btn small { display: block; color: #5f6f7f; font-size: .78rem; line-height: 1.45; }
+    .custom-check { display: grid; grid-template-columns: auto minmax(180px,1fr) auto; align-items: center; gap: 12px; margin-top: 18px; padding-top: 17px; border-top: 1px solid var(--line); }
+    .custom-check label { color: #4b5a69; font-size: .83rem; font-weight: 700; }
+    .text-input, .select-input { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #c7d2db; border-radius: 10px; color: var(--ink); background: white; }
+    .text-input::placeholder { color: #8491a0; }
+    .demo-columns { display: grid; grid-template-columns: 1fr 1fr; }
+    .offer-panel { padding: 25px; }
+    .panel-label { margin-bottom: 15px; color: #69798a; font-size: .75rem; font-weight: 850; letter-spacing: .07em; text-transform: uppercase; }
+    .offer-box { padding: 17px; border: 1px solid var(--line); border-radius: 14px; background: #f8fafb; }
+    .route-row { display: flex; justify-content: space-between; gap: 15px; padding-bottom: 15px; border-bottom: 1px solid var(--line); }
+    .route-row strong { display: block; margin-top: 3px; color: var(--navy); font-size: .94rem; }
+    .route-row .price { text-align: right; }
+    .minor { color: #68798a; font-size: .75rem; }
+    .offer-specs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; padding: 12px; border: 1px solid #e2e8ed; border-radius: 10px; background: white; }
+    .offer-specs strong { display: block; margin-top: 3px; font-size: .82rem; line-height: 1.45; }
+    .company-details { display: grid; gap: 6px; padding-top: 13px; border-top: 1px solid var(--line); color: #4d5c6b; font-size: .82rem; }
+    .company-details strong { color: #202e3d; overflow-wrap: anywhere; }
+    .company-details .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .offer-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 15px; }
+    .risk-panel { position: relative; padding: 25px; color: white; background: #101e2e; }
+    .risk-panel .panel-label { color: #9dd9d5; }
+    .risk-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 15px; padding: 17px; margin-bottom: 19px; border: 1px solid rgba(241,112,127,.42); border-radius: 14px; background: rgba(180,35,53,.14); }
+    .risk-label { display: flex; align-items: flex-start; gap: 9px; color: #ffd4d9; font-size: .75rem; font-weight: 850; line-height: 1.4; }
+    .risk-dot { width: 10px; height: 10px; margin-top: 4px; flex: 0 0 auto; border-radius: 50%; background: #ee6474; }
+    .risk-head h3 { margin: 7px 0 5px; color: white; font-size: 1.03rem; }
+    .risk-head p { margin: 0; color: #d1d9e0; font-size: .8rem; line-height: 1.5; }
+    .score-box { min-width: 72px; padding: 8px 10px; border: 1px solid rgba(255,255,255,.12); border-radius: 11px; background: rgba(0,0,0,.2); text-align: center; }
+    .score-box span { display: block; color: #a8b5c2; font-size: .62rem; font-weight: 700; text-transform: uppercase; }
+    .score-box strong { display: block; color: #ff8692; font-size: 1.55rem; line-height: 1.25; }
+    .factors-heading { margin-bottom: 9px; color: #b5c1cb; font-size: .76rem; font-weight: 800; }
+    .factor-list { display: grid; gap: 9px; }
+    .factor { display: grid; grid-template-columns: 24px 1fr; gap: 9px; padding: 11px; border: 1px solid rgba(236,106,120,.27); border-radius: 11px; background: rgba(180,35,53,.10); }
+    .factor[data-severity="low"] { border-color: rgba(72,184,130,.28); background: rgba(19,115,77,.12); }
+    .factor[data-severity="neutral"] { border-color: rgba(255,255,255,.13); background: rgba(255,255,255,.05); }
+    .factor-icon { font-size: .96rem; }
+    .factor strong { display: block; color: white; font-size: .79rem; line-height: 1.4; }
+    .factor p { margin: 3px 0 0; color: #c0cbd4; font-size: .76rem; line-height: 1.5; }
+    .loading { position: absolute; z-index: 2; inset: 0; display: grid; place-content: center; padding: 24px; background: rgba(11,31,56,.96); text-align: center; }
+    .loading[hidden] { display: none; }
+    .spinner { width: 36px; height: 36px; margin: 0 auto 13px; border: 3px solid #38c9c0; border-right-color: transparent; border-radius: 50%; animation: spin .75s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading strong { color: white; }
+    .loading p { margin: 4px 0 0; color: #a8deda; font-size: .8rem; }
+    .steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 24px; }
+    .step { padding-top: 16px; border-top: 2px solid #d6e2e8; }
+    .step-no { display: inline-grid; width: 34px; height: 34px; margin-bottom: 13px; place-items: center; border-radius: 50%; color: white; background: var(--navy-2); font-weight: 850; }
+    .step:nth-child(2) .step-no { background: var(--teal); }
+    .step h3 { margin-bottom: 9px; color: var(--navy); }
+    .step p { margin: 0; color: var(--muted); font-size: .94rem; }
+    .pillars { padding-top: 65px; }
+    .pillars-head { max-width: 760px; margin: 0 auto 28px; text-align: center; }
+    .pillar-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 0 36px; border-top: 1px solid var(--line); }
+    .pillar { padding: 23px 0; border-bottom: 1px solid var(--line); }
+    .pillar h3 { margin-bottom: 8px; color: var(--navy); font-size: 1.02rem; }
+    .pillar p { margin: 0; color: var(--muted); font-size: .9rem; }
+    .benefits { color: white; background: var(--navy); }
+    .benefit-layout { display: grid; grid-template-columns: 1.2fr .8fr; gap: 42px; align-items: start; }
+    .benefit-layout h2 { margin-bottom: 25px; }
+    .table-wrap { overflow-x: auto; border: 1px solid rgba(255,255,255,.18); border-radius: 14px; background: rgba(255,255,255,.035); }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: .84rem; }
+    th,td { padding: 14px; border-bottom: 1px solid rgba(255,255,255,.12); vertical-align: top; }
+    th { color: #c4d0da; background: rgba(0,0,0,.12); font-size: .76rem; }
+    th:last-child { color: #6fe0d6; }
+    td { color: #e6edf2; }
+    td:nth-child(2) { color: #b7c3ce; }
+    tr:last-child td { border-bottom: 0; }
+    .legal-stack { display: grid; gap: 16px; }
+    .legal-card { padding: 19px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; background: rgba(255,255,255,.055); }
+    .legal-card h3 { margin-bottom: 8px; color: #50d0c7; font-size: 1.02rem; }
+    .legal-card p { margin-bottom: 0; color: #cfdae2; font-size: .87rem; }
+    .sdg-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+    .sdg-list li { display: grid; grid-template-columns: 66px 1fr; gap: 10px; align-items: start; color: #d0dbe3; font-size: .85rem; }
+    .sdg-tag { padding: 3px 7px; border-radius: 6px; color: white; background: #a93b56; font-size: .75rem; font-weight: 850; text-align: center; }
+    .sdg-list li:nth-child(2) .sdg-tag { background: #aa7417; }
+    .sdg-list li:nth-child(3) .sdg-tag { background: #2875a6; }
+    .pricing { background: #f4f7f9; }
+    .billing-toggle { display: inline-flex; gap: 4px; margin-top: 14px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; background: white; }
+    .billing-toggle button { min-height: 42px; padding: 8px 13px; border: 0; border-radius: 8px; color: #4d5d6c; background: transparent; font-size: .82rem; font-weight: 750; }
+    .billing-toggle button[aria-pressed="true"] { color: white; background: var(--navy-2); }
+    .billing-toggle .discount { color: #087f66; }
+    .billing-toggle button[aria-pressed="true"] .discount { color: #9cf1d3; }
+    .plan-grid { display: grid; grid-template-columns: repeat(3,1fr); align-items: stretch; gap: 20px; }
+    .plan { display: flex; flex-direction: column; justify-content: space-between; padding: 25px; border: 1px solid var(--line); border-radius: 16px; background: white; }
+    .plan.featured { position: relative; border: 2px solid var(--teal); color: white; background: var(--navy-2); box-shadow: var(--shadow); }
+    .popular { position: absolute; top: -13px; right: 20px; padding: 4px 10px; border-radius: 99px; color: white; background: var(--teal); font-size: .68rem; font-weight: 850; text-transform: uppercase; }
+    .plan-name { margin-bottom: 5px; color: #667587; font-size: .81rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+    .featured .plan-name { color: #60d6cd; }
+    .plan-desc { min-height: 48px; margin-bottom: 15px; color: #607082; font-size: .83rem; }
+    .featured .plan-desc { color: #d1dde6; }
+    .plan-price { margin: 0 0 4px; color: var(--navy); font-size: 2.35rem; font-weight: 850; letter-spacing: -.04em; line-height: 1.2; }
+    .featured .plan-price { color: white; }
+    .plan-price.custom { font-size: 1.65rem; }
+    .price-unit { color: #647386; font-size: .78rem; }
+    .featured .price-unit { color: #c5d1dc; }
+    .plan ul { display: grid; gap: 11px; margin: 21px 0 25px; padding: 0; list-style: none; color: #445365; font-size: .86rem; }
+    .featured ul { color: #e3ebf1; }
+    .plan li { position: relative; padding-left: 21px; }
+    .plan li::before { position: absolute; left: 0; color: var(--teal); font-weight: 900; content: "✓"; }
+    .featured li::before { color: #52d7ca; }
+    .plan .btn { width: 100%; margin-top: auto; }
+    .footer { padding: 48px 0 24px; color: #d2dce4; background: #091a2d; }
+    .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 36px; padding-bottom: 30px; border-bottom: 1px solid rgba(255,255,255,.13); }
+    .footer h3 { margin-bottom: 13px; color: white; font-size: .8rem; letter-spacing: .07em; text-transform: uppercase; }
+    .footer p,.footer li { color: #aebdca; font-size: .82rem; }
+    .footer p { max-width: 430px; }
+    .footer ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+    .footer a { color: #cbd7e0; text-decoration: none; }
+    .footer a:hover { color: #5bd7cf; }
+    .footer-bottom { display: flex; justify-content: space-between; gap: 16px; padding-top: 20px; color: #91a3b3; font-size: .74rem; }
+    .modal-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 18px; background: rgba(5,17,30,.76); }
+    .modal-backdrop[hidden] { display: none; }
+    .modal { position: relative; width: min(100%, 470px); max-height: min(90vh, 760px); overflow: auto; padding: 26px; border: 1px solid var(--line); border-radius: 18px; background: white; box-shadow: 0 24px 80px rgba(0,0,0,.28); }
+    .modal-close { position: absolute; top: 13px; right: 13px; display: grid; width: 42px; height: 42px; place-items: center; border: 0; border-radius: 10px; color: #536274; background: #f0f4f6; font-size: 1.25rem; }
+    .modal h2 { padding-right: 38px; font-size: 1.45rem; }
+    .modal p { color: var(--muted); font-size: .88rem; }
+    .demo-disclaimer { padding: 10px 12px; border-radius: 9px; color: #5a4b24 !important; background: #fff7df; font-size: .78rem !important; }
+    .form-row { margin: 13px 0; }
+    .form-row label { display: block; margin-bottom: 5px; color: #435365; font-size: .8rem; font-weight: 750; }
+    .toast { position: fixed; z-index: 60; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); width: min(440px, calc(100% - 36px)); padding: 14px 17px; border: 1px solid #2cb7ae; border-radius: 12px; color: white; background: var(--navy-2); box-shadow: var(--shadow); font-size: .87rem; }
+    .toast[hidden] { display: none; }
+    @media (max-width: 980px) {
+      .nav-links { gap: 13px; }
+      .nav-links a { font-size: .8rem; }
+      .nav-actions .btn { max-width: 170px; padding-inline: 11px; font-size: .78rem; }
+      .hero-inner { grid-template-columns: 1fr 1fr; gap: 30px; }
+      .benefit-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      html { scroll-padding-top: 72px; }
+      .wrap { width: min(100% - 36px, var(--content)); }
+      .section { padding: 62px 0; }
+      .section-head { margin-bottom: 32px; }
+      .nav-row { min-height: 66px; }
+      .nav-actions .btn { display: none; }
+      .menu-toggle { display: inline-grid; place-items: center; }
+      .nav-links { position: absolute; top: calc(100% + 1px); right: 0; left: 0; display: none; padding: 10px 18px 17px; border-bottom: 1px solid rgba(255,255,255,.14); background: var(--navy); }
+      .nav-links.open { display: grid; gap: 2px; }
+      .nav-links a { padding: 11px 10px; border-radius: 8px; font-size: .95rem; }
+      .nav-links a:hover { background: rgba(255,255,255,.07); }
+      .hero-inner { grid-template-columns: 1fr; gap: 34px; padding-block: 55px 62px; }
+      .hero-kicker { align-items: flex-start; border-radius: 12px; font-size: .76rem; }
+      .hero .lede { font-size: 1rem; }
+      .hero-actions { display: grid; grid-template-columns: 1fr; }
+      .hero-actions .btn { width: 100%; }
+      .hero-stats { gap: 12px; }
+      .stat span { font-size: .72rem; }
+      .alert-content { padding: 17px; }
+      .demo-note { text-align: left; }
+      .browser-bar { align-items: flex-start; flex-direction: column; }
+      .browser-url { max-width: 100%; }
+      .demo-controls { padding: 17px; }
+      .scenario-grid { grid-template-columns: 1fr; }
+      .scenario-btn { min-height: auto; }
+      .custom-check { grid-template-columns: 1fr; gap: 8px; }
+      .custom-check .btn { width: 100%; }
+      .demo-columns { grid-template-columns: 1fr; }
+      .offer-panel { padding: 19px; }
+      .risk-panel { padding: 19px; }
+      .steps { grid-template-columns: 1fr; gap: 24px; }
+      .step { display: grid; grid-template-columns: 42px 1fr; column-gap: 11px; }
+      .step-no { grid-row: span 2; }
+      .step h3 { align-self: center; margin: 0 0 5px; }
+      .step p { grid-column: 2; }
+      .pillars { padding-top: 48px; }
+      .pillar-grid { grid-template-columns: 1fr; }
+      .pillar { padding: 19px 0; }
+      .plan-grid { grid-template-columns: 1fr; gap: 18px; max-width: 520px; margin-inline: auto; }
+      .plan { padding: 22px; }
+      .plan-desc { min-height: 0; }
+      .footer-grid { grid-template-columns: 1fr 1fr; gap: 28px 20px; }
+      .footer-grid > div:first-child { grid-column: 1 / -1; }
+      .footer-bottom { flex-direction: column; }
+    }
+    @media (max-width: 440px) {
+      body { font-size: 15px; }
+      .wrap { width: calc(100% - 30px); }
+      .brand-sub { display: none; }
+      .hero-inner { padding-top: 42px; }
+      .hero-stats { grid-template-columns: 1fr; gap: 13px; }
+      .stat { display: grid; grid-template-columns: 104px 1fr; align-items: baseline; gap: 8px; }
+      .stat span { max-width: none; margin: 0; }
+      .alert-top { padding: 12px; }
+      .alert-label { font-size: .6rem; }
+      .company-line h3 { font-size: .92rem; }
+      .route-row { display: grid; grid-template-columns: 1fr; gap: 9px; }
+      .route-row .price { text-align: left; }
+      .offer-specs { grid-template-columns: 1fr; }
+      .offer-actions { grid-template-columns: 1fr; }
+      .offer-actions .btn { width: 100%; }
+      .risk-head { grid-template-columns: 1fr; }
+      .score-box { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; }
+      .score-box span,.score-box strong { display: inline; }
+      .score-box strong { font-size: 1.3rem; }
+      .billing-toggle { display: grid; width: 100%; grid-template-columns: 1fr 1fr; }
+      .billing-toggle button { padding-inline: 7px; font-size: .75rem; }
+      .footer-grid { grid-template-columns: 1fr; }
+      .footer-grid > div:first-child { grid-column: auto; }
+      .modal { padding: 23px 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,*::before,*::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap nav-row">
+      <a class="brand" href="#start" aria-label="CargoShield AI — strona główna">
+        <span class="brand-mark" aria-hidden="true">CS</span>
+        <span><span class="brand-name">CargoShield <span>AI</span></span><span class="brand-sub">Antyfraud i analiza ryzyka TSL</span></span>
+      </a>
+      <nav class="nav-links" id="main-nav" aria-label="Nawigacja główna">
+        <a href="#demo">Demo</a><a href="#jak-dziala">Jak działa</a><a href="#filary">Filary analizy</a><a href="#korzysci">Korzyści</a><a href="#cennik">Cennik</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn btn-primary btn-small" type="button" data-plan="Pro Spedycja">Wypróbuj 14 dni</button>
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Otwórz menu" aria-expanded="false" aria-controls="main-nav">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="start">
+      <div class="wrap hero-inner">
+        <div>
+          <div class="hero-kicker"><span class="live-dot"></span> Koncepcja wtyczki do Trans.eu, TIMOCOM i Teleroute</div>
+          <h1>Sprawdź ryzyko kontrahenta, <em>zanim ruszy ładunek.</em></h1>
+          <p class="lede">CargoShield AI ma łączyć sygnały z rejestrów, aktywność na giełdzie i wiarygodność domeny. Wynik ma być czytelny: <strong>konkretne sygnały, źródła i zalecane kroki</strong> — bez automatycznego nazywania kogokolwiek oszustem.</p>
+          <div class="hero-actions"><a class="btn btn-primary" href="#demo">Zobacz interaktywne demo <span aria-hidden="true">↓</span></a><button class="btn btn-light" type="button" data-plan="Starter">Zgłoś zainteresowanie</button></div>
+          <div class="hero-stats" aria-label="Przykładowe założenia projektu">
+            <div class="stat"><strong>&lt; 1,5 s</strong><span>Deklarowany czas analizy w koncepcji</span></div>
+            <div class="stat"><strong>88%+</strong><span>Cel czułości wykrywania — do weryfikacji</span></div>
+            <div class="stat"><strong>80–300 tys. zł</strong><span>Przykładowa wartość chronionego ładunku</span></div>
+          </div>
+        </div>
+        <aside class="alert-card" aria-label="Przykładowy alert wtyczki">
+          <div class="alert-top"><div class="alert-brand"><span class="traffic" aria-hidden="true"><i></i><i></i><i></i></span> CargoShield AI · przykładowy alert</div><span class="alert-label">PODWYŻSZONE RYZYKO</span></div>
+          <div class="alert-content">
+            <div class="company-meta">Przykładowa oferta na giełdzie</div>
+            <div class="company-line"><div><h3>TRANS-POL LOGISTICS Sp. z o.o.</h3><p>NIP: 527-294-81-10 · dyspozycja@trans-po1.pl</p></div><div class="score-mini"><strong>91</strong><span>/100</span></div></div>
+            <div class="alert-items">
+              <div class="alert-item"><span class="symbol" aria-hidden="true">↗</span><div><strong>Nietypowy wzrost liczby zapytań: +940%</strong><p>19 ofert w 24 godziny przy deklarowanej flocie 2 pojazdów.</p></div></div>
+              <div class="alert-item"><span class="symbol" aria-hidden="true">▤</span><div><strong>Zmiana w rejestrze: 11 dni temu</strong><p>Przykładowa zmiana zarządu i adresu — wymaga potwierdzenia w źródle.</p></div></div>
+              <div class="alert-item"><span class="symbol" aria-hidden="true">@</span><div><strong>Podobna, nowa domena e-mail</strong><p>Cyfra „1” zamiast litery „l”; przykład sygnału do niezależnej weryfikacji.</p></div></div>
+            </div>
+            <div class="alert-foot"><span>Przykładowy czas analizy: <strong>0,84 s</strong></span><strong>Wynik objaśnialny</strong></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="section demo-section" id="demo">
+      <div class="wrap">
+        <div class="section-head"><span class="eyebrow">Demo interaktywne</span><h2>Zobacz, jak mógłby wyglądać wynik analizy</h2><p class="lede">Wybierz scenariusz, aby przełączyć przykładową ofertę i sygnały ryzyka. Możesz też wpisać dowolny tekst — wynik będzie wyłącznie symulacją.</p></div>
+        <p class="demo-note"><strong>Ważne:</strong> to demonstracja interfejsu. Nie łączy się z KRS, CEIDG, VIES, WHOIS ani giełdami i nie weryfikuje rzeczywistych firm.</p>
+        <div class="demo-shell">
+          <div class="browser-bar"><span class="browser-url">🔒 platforma-gieldowa.example / oferty / PL-DE-88412</span><span class="browser-status"><span class="live-dot"></span> Symulacja aktywna</span></div>
+          <div class="demo-controls">
+            <span class="field-label">Krok 1 · Wybierz przykładowy scenariusz</span>
+            <div class="scenario-grid" role="group" aria-label="Wybierz scenariusz">
+              <button class="scenario-btn" type="button" data-scenario="0" aria-pressed="true"><span class="scenario-top"><span class="tag tag-danger">Wzrost aktywności</span><span class="scenario-score" style="color:#a52c3d">89/100</span></span><strong>Trans-Pol Sp. z o.o.</strong><small>Skok liczby ofert i przykładowa zmiana w rejestrze</small></button>
+              <button class="scenario-btn" type="button" data-scenario="1" aria-pressed="false"><span class="scenario-top"><span class="tag tag-danger">Podobna domena</span><span class="scenario-score" style="color:#a52c3d">96/100</span></span><strong>EuroLogis GmbH</strong><small>Adres z cyfrą „1” zamiast litery „l”</small></button>
+              <button class="scenario-btn" type="button" data-scenario="2" aria-pressed="false"><span class="scenario-top"><span class="tag tag-safe">Brak sygnałów</span><span class="scenario-score" style="color:#14734d">12/100</span></span><strong>Przewoźnik Kowalski</strong><small>Stabilna historia i aktywność zgodna z profilem</small></button>
+            </div>
+            <div class="custom-check"><label for="custom-input">Albo wpisz NIP, e-mail lub dowolny tekst:</label><input class="text-input" id="custom-input" type="text" autocomplete="off" placeholder="np. biuro@firma.pl"><button class="btn btn-dark btn-small" id="custom-scan" type="button">Uruchom symulację</button></div>
+          </div>
+          <div class="demo-columns">
+            <section class="offer-panel" aria-label="Przykładowa oferta transportowa"><div class="panel-label">Przykładowa oferta</div><div class="offer-box">
+              <div class="route-row"><div><span class="minor">Trasa</span><strong id="offer-route">Warszawa (PL) → Monachium (DE)</strong></div><div class="price"><span class="minor">Stawka</span><strong id="offer-price">1 450 EUR · 45 dni</strong></div></div>
+              <div class="offer-specs"><div><span class="minor">Ładunek / pojazd</span><strong id="offer-cargo">Elektronika · firanka 13,6 m</strong></div><div><span class="minor">Wartość towaru</span><strong id="offer-value">240 000 PLN</strong></div></div>
+              <div class="company-details"><strong id="offer-company">Trans-Pol Sp. z o.o.</strong><span>NIP / VAT-UE: <strong id="offer-nip">PL 781-204-55-19</strong></span><span>E-mail: <strong class="mono" id="offer-email">spedytor@trans-pol-cargo.pl</strong></span><span>Konto giełdowe: <strong id="offer-account">Aktywne od 2019 r. (przykład)</strong></span></div>
+              <div class="offer-actions"><button class="btn btn-outline btn-small" type="button" data-toast="To działanie jest tylko elementem demonstracji.">Wstrzymaj zlecenie</button><button class="btn btn-dark btn-small" type="button" data-toast="Raport PDF nie jest generowany w tej demonstracji.">Podgląd raportu</button></div>
+            </div></section>
+            <section class="risk-panel" aria-label="Wynik symulowanej analizy" aria-live="polite">
+              <div class="loading" id="loading" hidden><div><div class="spinner" aria-hidden="true"></div><strong>Symulowanie analizy…</strong><p>To demonstracja — brak zapytań do rejestrów.</p></div></div>
+              <div class="panel-label">Wynik demonstracyjny <span id="scan-time">· 0,92 s</span></div>
+              <div class="risk-head" id="risk-head"><div><div class="risk-label"><span class="risk-dot" id="risk-dot"></span><span id="risk-badge">PODWYŻSZONE RYZYKO — SPRAWDŹ DANE</span></div><h3 id="risk-headline">Wykryto nietypową aktywność i zmianę w rejestrze</h3><p id="risk-summary">Wynik demo. Przed decyzją potwierdź informacje bezpośrednio w oficjalnych źródłach.</p></div><div class="score-box"><span>Wynik demo</span><strong id="risk-score">89/100</strong></div></div>
+              <div class="factors-heading">Sygnały w tym scenariuszu</div><div class="factor-list" id="factors-list"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="jak-dziala">
+      <div class="wrap">
+        <div class="section-head"><span class="eyebrow">Od sygnału do decyzji</span><h2>Jak działa koncepcja CargoShield AI</h2><p class="lede">Cel: skrócić ręczne sprawdzanie oferty i pokazać użytkownikowi, skąd pochodzi każdy sygnał.</p></div>
+        <div class="steps">
+          <article class="step"><span class="step-no">1</span><h3>Odczyt danych oferty</h3><p>Wtyczka rozpoznaje nazwę firmy, NIP lub VAT-UE oraz domenę kontaktową widoczną w ofercie.</p></article>
+          <article class="step"><span class="step-no">2</span><h3>Porównanie sygnałów</h3><p>Koncepcja zakłada porównanie danych rejestrowych, historii aktywności i technicznych sygnałów domeny.</p></article>
+          <article class="step"><span class="step-no">3</span><h3>Jasny wynik i źródła</h3><p>Użytkownik widzi poziom ryzyka, konkretne przesłanki i sugerowany sposób niezależnego potwierdzenia.</p></article>
+        </div>
+        <div class="pillars" id="filary"><div class="pillars-head"><span class="eyebrow">Cztery obszary analizy</span><h2>Co może składać się na ocenę ryzyka</h2></div>
+          <div class="pillar-grid">
+            <article class="pillar"><h3>01 · Rejestry i statusy firmy</h3><p>Zmiany w zarządzie, wspólnikach, adresie lub statusie VAT mogą być sygnałem do sprawdzenia. Sam sygnał nie przesądza o nieuczciwości.</p></article>
+            <article class="pillar"><h3>02 · Nietypowa aktywność</h3><p>Porównanie bieżącej liczby zapytań lub zleceń z typowym profilem podmiotu może ujawnić nagły, nietypowy wzrost.</p></article>
+            <article class="pillar"><h3>03 · Domeny i poczta</h3><p>Podobieństwo domen, krótki czas ich istnienia lub nieprawidłowe rekordy pocztowe mogą uzasadniać dodatkową weryfikację kontaktu.</p></article>
+            <article class="pillar"><h3>04 · Zgłoszenia społeczności</h3><p>Zweryfikowane zgłoszenia branżowe mogą uzupełnić kontekst, z możliwością korekty i odwołania dla ocenianej firmy.</p></article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section benefits" id="korzysci">
+      <div class="wrap benefit-layout">
+        <div><span class="eyebrow" style="color:#5ed8ce">Szybsza weryfikacja</span><h2>Automatyzacja zamiast wielu ręcznych kroków</h2><div class="table-wrap"><table><thead><tr><th>Kryterium</th><th>Ręczna weryfikacja</th><th>Koncepcja CargoShield</th></tr></thead><tbody>
+          <tr><td>Czas sprawdzenia</td><td>Kilka źródeł i zakładek</td><td>Docelowo wynik w jednym widoku</td></tr>
+          <tr><td>Rodzaj danych</td><td>Często dane historyczne</td><td>Rejestry, aktywność i sygnały domeny</td></tr>
+          <tr><td>Forma wyniku</td><td>Samodzielna interpretacja</td><td>Wynik z opisem przesłanek</td></tr>
+          <tr><td>Ważne ograniczenie</td><td>Wymaga oceny kontekstu</td><td>Nie zastępuje niezależnej weryfikacji</td></tr>
+        </tbody></table></div></div>
+        <div class="legal-stack"><article class="legal-card"><h3>Transparentna ocena</h3><p>Projekt zakłada prezentowanie sprawdzalnych faktów i źródeł, a nie automatycznych oskarżeń. Przed wdrożeniem konieczna jest weryfikacja zgodności z prawem, RODO i wymogami AI Act.</p></article>
+          <article class="legal-card"><h3>Założenia odpowiedzialnego projektu</h3><ul class="sdg-list"><li><span class="sdg-tag">SDG 8</span><span>Wspieranie odporności małych firm transportowych.</span></li><li><span class="sdg-tag">SDG 9</span><span>Cyfryzacja i odporność łańcuchów dostaw.</span></li><li><span class="sdg-tag">SDG 16</span><span>Przeciwdziałanie przestępczości gospodarczej.</span></li></ul></article></div>
+      </div>
+    </section>
+
+    <section class="section pricing" id="cennik">
+      <div class="wrap">
+        <div class="section-head"><span class="eyebrow">Model subskrypcyjny · wartości przykładowe</span><h2>Wybierz zakres dopasowany do zespołu</h2><p class="lede">Ceny pochodzą z koncepcji projektu i nie stanowią aktywnej oferty handlowej.</p><div class="billing-toggle" role="group" aria-label="Okres rozliczenia"><button id="monthly" type="button" aria-pressed="true">Miesięcznie</button><button id="yearly" type="button" aria-pressed="false">Rocznie <span class="discount">· 20% mniej</span></button></div></div>
+        <div class="plan-grid">
+          <article class="plan"><div><div class="plan-name">Starter</div><p class="plan-desc">Dla mikroprzewoźników i jednoosobowych spedycji.</p><p class="plan-price"><span id="price-starter">199</span></p><div class="price-unit">PLN netto / miesiąc</div><ul><li>1 stanowisko · Chrome / Edge</li><li>Skanowanie ofert na giełdach</li><li>Alerty o zmianach rejestrowych</li><li>Sygnały społeczności branżowej</li></ul></div><button class="btn btn-outline" type="button" data-plan="Starter">Zapytaj o dostęp</button></article>
+          <article class="plan featured"><span class="popular">Najpopularniejszy</span><div><div class="plan-name">Pro Spedycja</div><p class="plan-desc">Dla małych i średnich firm spedycyjnych.</p><p class="plan-price"><span id="price-pro">499</span></p><div class="price-unit">PLN netto / miesiąc</div><ul><li>Do 5 stanowisk i panel zespołu</li><li>Analiza nietypowej aktywności</li><li>Monitoring podobnych domen</li><li>Eksport raportu w koncepcji</li><li>Powiadomienia zespołowe</li></ul></div><button class="btn btn-primary" type="button" data-plan="Pro Spedycja">Zapytaj o dostęp</button></article>
+          <article class="plan"><div><div class="plan-name">Enterprise / API</div><p class="plan-desc">Dla operatorów, faktorów i ubezpieczycieli.</p><p class="plan-price custom">Indywidualnie</p><div class="price-unit">Zakres ustalany z partnerem</div><ul><li>Nielimitowana liczba stanowisk</li><li>Możliwa integracja z systemem TMS</li><li>Weryfikacja wielu rynków UE</li><li>Uzgodnione parametry wsparcia</li></ul></div><button class="btn btn-outline" type="button" data-plan="Enterprise / API">Umów prezentację</button></article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer"><div class="wrap"><div class="footer-grid"><div><a class="brand" href="#start"><span class="brand-mark">CS</span><span class="brand-name">CargoShield <span>AI</span></span></a><p style="margin-top:15px">Koncepcja systemu wczesnego ostrzegania dla branży TSL. Treści i dane na tej stronie mają charakter demonstracyjny.</p><p>Projekt zespołowy: Podstawy zarządzania</p></div><div><h3>Na stronie</h3><ul><li><a href="#demo">Interaktywne demo</a></li><li><a href="#filary">Obszary analizy</a></li><li><a href="#korzysci">Korzyści i ograniczenia</a></li><li><a href="#cennik">Plany przykładowe</a></li></ul></div><div><h3>Informacje</h3><ul><li>Projekt nie wykonuje rzeczywistej weryfikacji.</li><li>Przykłady nie opisują realnych podmiotów.</li><li>Kontakt: kontakt@cargoshield.ai</li></ul></div></div><div class="footer-bottom"><span>© 2026 CargoShield AI · Koncepcja demonstracyjna</span><span>SDG 8 · SDG 9 · SDG 16</span></div></div></footer>
+
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="modal-close" id="modal-close" type="button" aria-label="Zamknij okno">×</button>
+      <span class="eyebrow">Formularz demonstracyjny</span><h2 id="modal-title">Zainteresowanie CargoShield AI</h2>
+      <p>Wybrany wariant: <strong id="modal-plan">Pro Spedycja</strong></p>
+      <p class="demo-disclaimer">To makieta strony. Formularz nie wysyła danych i nie aktywuje konta. Wpisz dane przykładowe, jeśli chcesz przetestować interakcję.</p>
+      <form id="interest-form"><div class="form-row"><label for="email">Służbowy e-mail</label><input class="text-input" type="email" id="email" required placeholder="jan@firma.pl"></div><div class="form-row"><label for="nip">NIP firmy</label><input class="text-input" id="nip" required inputmode="numeric" placeholder="np. 5250001009"></div><div class="form-row"><label for="exchange">Główna giełda</label><select class="select-input" id="exchange"><option>Trans.eu</option><option>TIMOCOM</option><option>Teleroute</option><option>Inna / kilka giełd</option></select></div><button class="btn btn-primary" type="submit" style="width:100%">Przetestuj wysłanie formularza</button></form>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    const scenarios = [
+      { exchange:'Trans.eu Spot', route:'Warszawa (PL) → Monachium (DE)', price:'1 450 EUR · 45 dni', cargo:'Elektronika · firanka 13,6 m', value:'240 000 PLN', company:'Trans-Pol Sp. z o.o.', nip:'PL 781-204-55-19', email:'spedytor@trans-pol-cargo.pl', account:'Aktywne od 2019 r. (przykład)', time:'0,92 s', level:'high', score:89, badge:'PODWYŻSZONE RYZYKO — SPRAWDŹ DANE', headline:'Nietypowa aktywność i zmiana w rejestrze', summary:'Wynik demonstracyjny. Potwierdź informacje bezpośrednio w oficjalnych źródłach.', factors:[['↗','Wzrost liczby zapytań (+850%)','17 zapytań o ładunki w 24 godziny przy deklarowanej flocie 2 pojazdów.','high'],['▤','Zmiana zarządu (12 dni temu)','Przykład nowego zarządu i zmiany adresu na biuro wirtualne.','high'],['✓','Status VAT-UE: aktywny','Przykładowy status nie wyklucza innych ryzyk.','neutral']] },
+      { exchange:'TIMOCOM Freight', route:'Poznań (PL) → Lyon (FR)', price:'1 890 EUR · 30 dni', cargo:'Części motoryzacyjne · chłodnia', value:'310 000 PLN', company:'EuroLogis GmbH (przykład)', nip:'DE 294810221', email:'dispatch@eurolog1s.de', account:'Oferta przykładowa poza giełdą', time:'0,78 s', level:'high', score:96, badge:'UWAGA — PODOBIEŃSTWO DOMENY', headline:'Domena wygląda podobnie do znanej marki', summary:'Przykład domeny z cyfrą „1” zamiast litery „l”. Potwierdź kontakt niezależnym kanałem.', factors:[['@','Podobieństwo domeny','eurolog1s.de przypomina eurologis.de — weryfikuj adres i odbiorcę.','high'],['◷','Młoda domena (przykład)','Sygnał WHOIS wymaga sprawdzenia w aktualnym źródle.','high'],['◎','Zgłoszenia branżowe (przykład)','Zgłoszenia społeczności wymagają niezależnego potwierdzenia.','neutral']] },
+      { exchange:'Teleroute Exchange', route:'Wrocław (PL) → Praga (CZ)', price:'680 EUR · 30 dni', cargo:'Artykuły budowlane · plandeka', value:'85 000 PLN', company:'Przewoźnik Kowalski Sp. k.', nip:'PL 899-271-44-02', email:'logistyka@kowalski-transport.pl', account:'Aktywne od 2017 r. (przykład)', time:'0,65 s', level:'low', score:12, badge:'NISKI POZIOM SYGNAŁÓW W DEMO', headline:'W tym przykładzie nie widać anomalii', summary:'Wynik demonstracyjny nie jest potwierdzeniem wiarygodności firmy.', factors:[['✓','Stabilna historia (przykład)','Brak nagłych zmian w przykładowym profilu rejestrowym.','low'],['↗','Aktywność zgodna z profilem','Liczba zleceń jest spójna z przykładową flotą.','low'],['@','Spójna domena kontaktowa','Przykładowy adres nie wykazuje oczywistego podobieństwa do innej domeny.','low']] }
+    ];
+    const $ = id => document.getElementById(id);
+    function setText(id, value) { $(id).textContent = value; }
+    function render(data) {
+      const fields = { 'offer-route':data.route, 'offer-price':data.price, 'offer-cargo':data.cargo, 'offer-value':data.value, 'offer-company':data.company, 'offer-nip':data.nip, 'offer-email':data.email, 'offer-account':data.account, 'scan-time':'· '+data.time, 'risk-badge':data.badge, 'risk-headline':data.headline, 'risk-summary':data.summary, 'risk-score':data.score+'/100' };
+      Object.entries(fields).forEach(([id,value]) => setText(id,value));
+      const head = $('risk-head');
+      const high = data.level === 'high';
+      head.style.borderColor = high ? 'rgba(241,112,127,.42)' : 'rgba(72,184,130,.34)';
+      head.style.background = high ? 'rgba(180,35,53,.14)' : 'rgba(19,115,77,.14)';
+      $('risk-dot').style.background = high ? '#ee6474' : '#4bc48d';
+      $('risk-badge').style.color = high ? '#ffd4d9' : '#a5f0ce';
+      $('risk-score').style.color = high ? '#ff8692' : '#72e3ae';
+      $('factors-list').replaceChildren(...data.factors.map(([icon,title,desc,severity]) => {
+        const item = document.createElement('div'); item.className='factor'; item.dataset.severity=severity;
+        const symbol=document.createElement('span'); symbol.className='factor-icon'; symbol.textContent=icon;
+        const body=document.createElement('div'); const heading=document.createElement('strong'); heading.textContent=title; const para=document.createElement('p'); para.textContent=desc;
+        body.append(heading,para); item.append(symbol,body); return item;
+      }));
+    }
+    function selectScenario(index) {
+      document.querySelectorAll('[data-scenario]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.scenario)===index)));
+      $('loading').hidden=false;
+      window.setTimeout(() => { render(scenarios[index]); $('loading').hidden=true; }, 420);
+    }
+    document.querySelectorAll('[data-scenario]').forEach(button => button.addEventListener('click', () => selectScenario(Number(button.dataset.scenario))));
+    $('custom-scan').addEventListener('click', () => {
+      const value=$('custom-input').value.trim();
+      if (!value) { showToast('Wpisz przykładowy NIP, e-mail lub tekst. Wynik będzie symulacją.'); $('custom-input').focus(); return; }
+      const suspicious = /[0-9]/.test(value.split('@')[0]||'') && value.includes('@') || /test|1$/i.test(value);
+      const result = { ...scenarios[suspicious?0:2], exchange:'Symulacja na żądanie', route:'Przykładowa trasa · PL / UE', price:'Weryfikacja demonstracyjna', cargo:'Dane wpisane w polu demo', value:'Brak rzeczywistej weryfikacji', company:'Wpisany tekst: '+value, nip:value.includes('@')?'Powiązany z domeną':value, email:value.includes('@')?value:'przyklad@firma.example', account:'Wynik wygenerowany lokalnie w przeglądarce', time:'symulacja', score:suspicious?68:18, badge:suspicious?'PRZYKŁADOWY SYGNAŁ — SPRAWDŹ':'BRAK SYGNAŁÓW W DEMO', headline:suspicious?'Warto sprawdzić podane dane':'Nie wykryto sygnału w tej symulacji', summary:'To wynik demonstracyjny oparty wyłącznie na wpisanym tekście. Nie jest weryfikacją firmy.' };
+      result.level=suspicious?'high':'low';
+      result.factors=suspicious?[['!','Reguła demonstracyjna zadziałała','Tekst zawiera prosty wzorzec. Nie oznacza to, że podmiot jest ryzykowny.','neutral'],['i','Brak zapytania do źródeł','Demo nie sprawdza rejestrów ani własności domeny.','neutral'],['✓','Wykonaj niezależną weryfikację','Potwierdź dane bezpośrednio w oficjalnych źródłach.','low']]:[['✓','Brak prostego wzorca ostrzegawczego','Nie znaleziono wzorca w lokalnej, uproszczonej symulacji.','low'],['i','Brak weryfikacji zewnętrznej','Demo nie sprawdza rejestrów, domen ani historii firmy.','neutral'],['✓','Nie traktuj wyniku jako certyfikatu','Sprawdź dane w oficjalnych źródłach przed decyzją.','low']];
+      $('loading').hidden=false; window.setTimeout(()=>{render(result);$('loading').hidden=true;},420);
+    });
+    function setBilling(yearly) {
+      $('monthly').setAttribute('aria-pressed',String(!yearly)); $('yearly').setAttribute('aria-pressed',String(yearly));
+      setText('price-starter',yearly?'159':'199'); setText('price-pro',yearly?'399':'499');
+    }
+    $('monthly').addEventListener('click',()=>setBilling(false)); $('yearly').addEventListener('click',()=>setBilling(true));
+    const backdrop=$('modal-backdrop'); let lastFocus=null;
+    function openModal(plan) { lastFocus=document.activeElement; setText('modal-plan',plan); backdrop.hidden=false; document.body.style.overflow='hidden'; $('modal-close').focus(); }
+    function closeModal() { backdrop.hidden=true; document.body.style.overflow=''; if(lastFocus) lastFocus.focus(); }
+    document.querySelectorAll('[data-plan]').forEach(button=>button.addEventListener('click',()=>openModal(button.dataset.plan)));
+    $('modal-close').addEventListener('click',closeModal);
+    backdrop.addEventListener('click',event=>{if(event.target===backdrop) closeModal();});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!backdrop.hidden) closeModal();});
+    $('interest-form').addEventListener('submit',event=>{event.preventDefault(); closeModal(); showToast('Gotowe — formularz został przetestowany lokalnie. Żadne dane nie zostały wysłane.'); event.target.reset();});
+    let toastTimer;
+    function showToast(message) { const toast=$('toast'); toast.textContent=message; toast.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>toast.hidden=true,4200); }
+    document.querySelectorAll('[data-toast]').forEach(button=>button.addEventListener('click',()=>showToast(button.dataset.toast)));
+    const toggle=$('menu-toggle'), nav=$('main-nav');
+    toggle.addEventListener('click',()=>{const open=nav.classList.toggle('open');toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Zamknij menu':'Otwórz menu');toggle.textContent=open?'×':'☰';});
+    nav.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>{nav.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Otwórz menu');toggle.textContent='☰';}));
+    render(scenarios[0]);
+  </script>
+</body>
+</html>
